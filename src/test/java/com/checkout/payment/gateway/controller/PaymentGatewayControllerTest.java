@@ -55,7 +55,7 @@ class PaymentGatewayControllerTest {
   void whenPaymentWithIdDoesNotExistThen404IsReturned() throws Exception {
     UUID id = UUID.randomUUID();
 
-    when(paymentGatewayService.getPaymentById(id)).thenThrow(new EventProcessingException("ID not found"));
+    when(paymentGatewayService.getPaymentById(id)).thenThrow(new EventProcessingException("Invalid ID"));
 
     mvc.perform(MockMvcRequestBuilders.get("/payment/" + id))
         .andExpect(status().isNotFound())

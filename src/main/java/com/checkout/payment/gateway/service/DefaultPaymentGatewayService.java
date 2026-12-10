@@ -1,11 +1,13 @@
 package com.checkout.payment.gateway.service;
 
 import com.checkout.payment.gateway.exception.EventProcessingException;
+import com.checkout.payment.gateway.mapper.PaymentDtoMapper;
 import com.checkout.payment.gateway.model.GetPaymentResponse;
 import com.checkout.payment.gateway.model.Payment;
 import com.checkout.payment.gateway.model.PostPaymentRequest;
 import com.checkout.payment.gateway.repository.InMemoryPaymentsRepository;
 import java.util.UUID;
+import com.checkout.payment.gateway.repository.PaymentsRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -15,17 +17,20 @@ public class DefaultPaymentGatewayService implements PaymentGatewayService {
 
   private static final Logger LOG = LoggerFactory.getLogger(DefaultPaymentGatewayService.class);
 
-  private final InMemoryPaymentsRepository paymentsRepository;
+  private final PaymentsRepository paymentsRepository;
 
-  public DefaultPaymentGatewayService(InMemoryPaymentsRepository paymentsRepository) {
+  private final PaymentDtoMapper paymentDtoMapper;
+
+  public DefaultPaymentGatewayService(PaymentsRepository paymentsRepository, PaymentDtoMapper paymentDtoMapper) {
     this.paymentsRepository = paymentsRepository;
+    this.paymentDtoMapper = paymentDtoMapper;
   }
 
   public GetPaymentResponse getPaymentById(UUID id) {
-    LOG.debug("Requesting access to to payment with ID {}", id);
-    Payment payment = paymentsRepository.get(id).orElseThrow(() -> new EventProcessingException("Invalid ID"));
-
-    throw new UnsupportedOperationException("TODO");
+    LOG.debug("Requesting access to payment with ID {}", id);
+    return paymentsRepository.get(id)
+        .map(paymentDtoMapper::toGetPaymentResponse)
+        .orElseThrow(() -> new EventProcessingException("Invalid ID"));
   }
 
   public UUID processPayment(PostPaymentRequest paymentRequest) {

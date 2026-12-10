@@ -8,6 +8,7 @@ import java.util.Currency;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -17,7 +18,7 @@ class InMemoryPaymentsRepositoryTest {
       YearMonth.now().getMonthValue(), YearMonth.now().getYear(), Currency.getInstance("GBP"), 1000);
 
   @Test
-  void whenPaymentIsValidThenPaymentIsStored() {
+  void whenPaymentWithIdExistsThenCorrectPaymentIsRetrieved() {
       PaymentsRepository repo = new InMemoryPaymentsRepository();
       repo.add(DEFAULT_PAYMENT);
       Optional<Payment> actualOptionalPayment = repo.get(DEFAULT_PAYMENT.id());
@@ -32,6 +33,14 @@ class InMemoryPaymentsRepositoryTest {
       assertEquals(DEFAULT_PAYMENT.expiryYear(), actualPayment.expiryYear());
       assertEquals(DEFAULT_PAYMENT.currency(), actualPayment.currency());
       assertEquals(DEFAULT_PAYMENT.amount(), actualPayment.amount());
+  }
+
+  @Test
+  void whenPaymentWithIdNotExistsThenEmptyIsReturned() {
+    PaymentsRepository repo = new InMemoryPaymentsRepository();
+    Optional<Payment> actualOptionalPayment = repo.get(DEFAULT_PAYMENT.id());
+
+    assertTrue(actualOptionalPayment.isEmpty());
   }
 
 }
