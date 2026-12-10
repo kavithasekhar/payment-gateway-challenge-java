@@ -1,56 +1,63 @@
 package com.checkout.payment.gateway.controller;
 
-
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.checkout.payment.gateway.enums.PaymentStatus;
-import com.checkout.payment.gateway.model.PostPaymentResponse;
-import com.checkout.payment.gateway.repository.PaymentsRepository;
+import com.checkout.payment.gateway.exception.EventProcessingException;
+import com.checkout.payment.gateway.model.GetPaymentResponse;
+import com.checkout.payment.gateway.service.PaymentGatewayService;
+import java.time.YearMonth;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.web.servlet.MockMvc;
-
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
-@SpringBootTest
-@AutoConfigureMockMvc
+@WebMvcTest(PaymentGatewayController.class)
 class PaymentGatewayControllerTest {
 
   @Autowired
   private MockMvc mvc;
-  @Autowired
-  PaymentsRepository paymentsRepository;
+
+  @MockBean
+  PaymentGatewayService paymentGatewayService;
 
   @Test
   void whenPaymentWithIdExistThenCorrectPaymentIsReturned() throws Exception {
-    PostPaymentResponse payment = new PostPaymentResponse();
-    payment.setId(UUID.randomUUID());
-    payment.setAmount(10);
-    payment.setCurrency("USD");
-    payment.setStatus(PaymentStatus.AUTHORIZED);
-    payment.setExpiryMonth(12);
-    payment.setExpiryYear(2024);
-    payment.setCardNumberLastFour(4321);
+    UUID id = UUID.randomUUID();
+    PaymentStatus status = PaymentStatus.AUTHORIZED;
+    int cardNumberLastFour = 1234;
+    int expiryMonth = YearMonth.now().getMonthValue();
+    int expiryYear = YearMonth.now().plusYears(1).getYear();
+    String currencyCode = "GBP";
+    int amount = 1000;
 
-    paymentsRepository.add(payment);
+    GetPaymentResponse getPaymentResponse = new GetPaymentResponse(id, status, cardNumberLastFour,
+        expiryMonth, expiryYear, currencyCode, amount);
 
-    mvc.perform(MockMvcRequestBuilders.get("/payment/" + payment.getId()))
+    when(paymentGatewayService.getPaymentById(id)).thenReturn(getPaymentResponse);
+
+    mvc.perform(MockMvcRequestBuilders.get("/payment/" + id))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.status").value(payment.getStatus().getName()))
-        .andExpect(jsonPath("$.cardNumberLastFour").value(payment.getCardNumberLastFour()))
-        .andExpect(jsonPath("$.expiryMonth").value(payment.getExpiryMonth()))
-        .andExpect(jsonPath("$.expiryYear").value(payment.getExpiryYear()))
-        .andExpect(jsonPath("$.currency").value(payment.getCurrency()))
-        .andExpect(jsonPath("$.amount").value(payment.getAmount()));
+        .andExpect(jsonPath("$.status").value(status.getName()))
+        .andExpect(jsonPath("$.cardNumberLastFour").value(cardNumberLastFour))
+        .andExpect(jsonPath("$.expiryMonth").value(expiryMonth))
+        .andExpect(jsonPath("$.expiryYear").value(expiryYear))
+        .andExpect(jsonPath("$.currency").value(currencyCode))
+        .andExpect(jsonPath("$.amount").value(amount));
   }
 
   @Test
   void whenPaymentWithIdDoesNotExistThen404IsReturned() throws Exception {
-    mvc.perform(MockMvcRequestBuilders.get("/payment/" + UUID.randomUUID()))
+    UUID id = UUID.randomUUID();
+
+    when(paymentGatewayService.getPaymentById(id)).thenThrow(new EventProcessingException("ID not found"));
+
+    mvc.perform(MockMvcRequestBuilders.get("/payment/" + id))
         .andExpect(status().isNotFound())
         .andExpect(jsonPath("$.message").value("Page not found"));
   }
