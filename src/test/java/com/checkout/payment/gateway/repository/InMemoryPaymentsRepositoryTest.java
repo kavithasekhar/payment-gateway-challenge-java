@@ -9,6 +9,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class InMemoryPaymentsRepositoryTest {
@@ -17,7 +18,7 @@ class InMemoryPaymentsRepositoryTest {
       YearMonth.now().getMonthValue(), YearMonth.now().getYear(), Currency.getInstance("GBP"), 1000);
 
   @Test
-  void whenPaymentWithIdExistsThenCorrectPaymentIsRetrieved() {
+  void whenPaymentIdNotExistsInRepoThenPaymentIsStoredAndRetrieved() {
       PaymentsRepository repo = new InMemoryPaymentsRepository();
       repo.add(DEFAULT_PAYMENT);
       Optional<Payment> actualOptionalPayment = repo.get(DEFAULT_PAYMENT.id());
@@ -35,11 +36,46 @@ class InMemoryPaymentsRepositoryTest {
   }
 
   @Test
-  void whenPaymentWithIdNotExistsThenEmptyIsReturned() {
+  void whenPaymentIdAlreadyExistsInRepoThenOriginalPaymentIsRetrieved() {
+    PaymentsRepository repo = new InMemoryPaymentsRepository();
+    repo.add(DEFAULT_PAYMENT);
+
+    Payment newPaymentWithSameId = new Payment(DEFAULT_PAYMENT.id(), DEFAULT_PAYMENT.status(),
+        DEFAULT_PAYMENT.cardNumberLastFour(), DEFAULT_PAYMENT.expiryMonth(),
+        DEFAULT_PAYMENT.expiryYear(), DEFAULT_PAYMENT.currency(), 2000);
+    repo.add(newPaymentWithSameId);
+
+    Optional<Payment> actualOptionalPayment = repo.get(DEFAULT_PAYMENT.id());
+
+    assertTrue(actualOptionalPayment.isPresent());
+    Payment actualPayment = actualOptionalPayment.get();
+    assertNotNull(actualPayment);
+    assertEquals(DEFAULT_PAYMENT.id(), actualPayment.id());
+    assertEquals(DEFAULT_PAYMENT.status(), actualPayment.status());
+    assertEquals(DEFAULT_PAYMENT.amount(), actualPayment.amount());
+  }
+
+  @Test
+  void whenPaymentIdNotExistsDuringGetThenEmptyIsReturned() {
     PaymentsRepository repo = new InMemoryPaymentsRepository();
     Optional<Payment> actualOptionalPayment = repo.get(DEFAULT_PAYMENT.id());
 
     assertTrue(actualOptionalPayment.isEmpty());
+  }
+
+  @Test
+  void whenPaymentIdIsNullDuringGetThenNullPointerExceptionIsThrown() {
+    PaymentsRepository repo = new InMemoryPaymentsRepository();
+    Exception e = assertThrows(NullPointerException.class, () -> repo.get(null));
+    assertEquals("id must not be null", e.getMessage());
+  }
+
+  @Test
+  void whenPaymentIsNullDuringAddThenNullPointerExceptionIsThrown() {
+    PaymentsRepository repo = new InMemoryPaymentsRepository();
+
+    Exception e = assertThrows(NullPointerException.class, () -> repo.add(null));
+    assertEquals("payment must not be null", e.getMessage());
   }
 
 }
