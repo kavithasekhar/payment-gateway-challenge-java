@@ -1,21 +1,27 @@
 package com.checkout.payment.gateway.controller;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import com.checkout.payment.gateway.enums.PaymentStatus;
 import com.checkout.payment.gateway.exception.EventProcessingException;
 import com.checkout.payment.gateway.model.GetPaymentResponse;
+import com.checkout.payment.gateway.model.PostPaymentRequest;
+import com.checkout.payment.gateway.model.PostPaymentResponse;
 import com.checkout.payment.gateway.service.PaymentGatewayService;
 import java.time.YearMonth;
 import java.util.UUID;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+import org.springframework.test.web.servlet.MvcResult;
 
 @WebMvcTest(PaymentGatewayController.class)
 class PaymentGatewayControllerTest {
@@ -25,6 +31,9 @@ class PaymentGatewayControllerTest {
 
   @MockBean
   PaymentGatewayService paymentGatewayService;
+
+  @Autowired
+  private ObjectMapper mapper;
 
   @Test
   void whenPaymentWithIdExistThenCorrectPaymentIsReturned() throws Exception {
@@ -36,19 +45,19 @@ class PaymentGatewayControllerTest {
     String currencyCode = "GBP";
     int amount = 1000;
 
-    GetPaymentResponse getPaymentResponse = new GetPaymentResponse(id, status, cardNumberLastFour,
+    GetPaymentResponse expectedResponse = new GetPaymentResponse(id, status, cardNumberLastFour,
         expiryMonth, expiryYear, currencyCode, amount);
 
-    when(paymentGatewayService.getPaymentById(id)).thenReturn(getPaymentResponse);
+    when(paymentGatewayService.getPaymentById(id)).thenReturn(expectedResponse);
 
-    mvc.perform(MockMvcRequestBuilders.get("/payment/" + id))
+    MvcResult result = mvc.perform(get("/payment/" + id))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.status").value(status.getName()))
-        .andExpect(jsonPath("$.cardNumberLastFour").value(cardNumberLastFour))
-        .andExpect(jsonPath("$.expiryMonth").value(expiryMonth))
-        .andExpect(jsonPath("$.expiryYear").value(expiryYear))
-        .andExpect(jsonPath("$.currency").value(currencyCode))
-        .andExpect(jsonPath("$.amount").value(amount));
+        .andReturn();
+
+    GetPaymentResponse actualResponse = mapper.readValue(result.getResponse().getContentAsString(),
+        GetPaymentResponse.class);
+
+    assertEquals(expectedResponse, actualResponse);
   }
 
   @Test
@@ -57,8 +66,39 @@ class PaymentGatewayControllerTest {
 
     when(paymentGatewayService.getPaymentById(id)).thenThrow(new EventProcessingException("Invalid ID"));
 
-    mvc.perform(MockMvcRequestBuilders.get("/payment/" + id))
+    mvc.perform(get("/payment/" + id))
         .andExpect(status().isNotFound())
         .andExpect(jsonPath("$.message").value("Page not found"));
   }
+
+  @Test
+  void whenNewPaymentIsSubmittedThenPaymentWithIDAndStatusIsReturned() throws Exception {
+    String cardNumber = "1234567789012211";
+    int expiryMonth = YearMonth.now().getMonthValue();
+    int expiryYear = YearMonth.now().plusYears(1).getYear();
+    String currencyCode = "GBP";
+    int amount = 1000;
+    int cvv = 345;
+    PaymentStatus status = PaymentStatus.AUTHORIZED;
+
+    PostPaymentRequest request = new PostPaymentRequest(cardNumber, expiryMonth, expiryYear,
+        currencyCode, amount, cvv);
+    PostPaymentResponse expectedResponse = new PostPaymentResponse(UUID.randomUUID(), status,
+        request.getCardNumberLastFour(), expiryMonth, expiryYear, currencyCode, amount);
+
+    when(paymentGatewayService.processPayment(request)).thenReturn(expectedResponse);
+
+    MvcResult result = mvc.perform(post("/payments")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(mapper.writeValueAsString(request)))
+        .andExpect(status().isOk())
+        .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+        .andReturn();
+
+    PostPaymentResponse actualResponse = mapper.readValue(result.getResponse().getContentAsString(),
+        PostPaymentResponse.class);
+
+    assertEquals(expectedResponse, actualResponse);
+  }
+
 }
