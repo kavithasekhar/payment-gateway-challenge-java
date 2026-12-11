@@ -1,7 +1,6 @@
 package com.checkout.payment.gateway.controller;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -30,7 +29,7 @@ class PaymentGatewayControllerTest {
   private MockMvc mvc;
 
   @MockBean
-  PaymentGatewayService paymentGatewayService;
+  private PaymentGatewayService paymentGatewayService;
 
   @Autowired
   private ObjectMapper mapper;
