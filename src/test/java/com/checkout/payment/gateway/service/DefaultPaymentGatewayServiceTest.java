@@ -15,6 +15,7 @@ import com.checkout.payment.gateway.validation.PaymentRequestValidator;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -52,8 +53,9 @@ class DefaultPaymentGatewayServiceTest {
   void whenPaymentWithIdExistDuringGetThenCorrectPaymentIsReturned() {
     PaymentStatus status = PaymentStatus.AUTHORIZED;
     int cardNumberLastFour = 1234;
-    int expiryMonth = YearMonth.now().getMonthValue();
-    int expiryYear = YearMonth.now().plusYears(1).getYear();
+    YearMonth nextYear = YearMonth.now().plusYears(1);
+    int expiryMonth = nextYear.getMonthValue();
+    int expiryYear = nextYear.getYear();
     String currencyCode = "GBP";
     int amount = 1000;
     Payment payment = Payment.create(status, cardNumberLastFour, expiryMonth, expiryYear,
@@ -86,11 +88,13 @@ class DefaultPaymentGatewayServiceTest {
   }
 
   @ParameterizedTest
-  @ValueSource(booleans={true, false})
-  void whenNewPaymentRequestIsSubmittedThenPaymentIsProcessed(boolean authorized) {
-    String cardNumber = "1234567890122346";
-    int expiryMonth = YearMonth.now().getMonthValue();
-    int expiryYear = YearMonth.now().plusYears(1).getYear();
+  @CsvSource({"1234567890123451, 3451, true", "1234567890123456, 3456, false"})
+  void whenNewPaymentRequestIsSubmittedThenPaymentIsProcessed(String cardNumber,
+      int cardNumberLastFour, boolean authorized) {
+
+    YearMonth nextYear = YearMonth.now().plusYears(1);
+    int expiryMonth = nextYear.getMonthValue();
+    int expiryYear = nextYear.getYear();
     String currencyCode = "GBP";
     int amount = 1000;
     String cvv = "123";
@@ -100,10 +104,10 @@ class DefaultPaymentGatewayServiceTest {
     BankRequest bankRequest = new BankRequest(cardNumber, getExpiryDate(expiryMonth, expiryYear),
         currencyCode, amount, cvv);
     BankResponse bankResponse = new BankResponse(authorized, "1244567");
-    Payment payment = Payment.create(getStatus(authorized), getCardNumberLastFour(cardNumber),
+    Payment payment = Payment.create(getStatus(authorized), cardNumberLastFour,
         expiryMonth, expiryYear, getCurrency(currencyCode), amount);
     PostPaymentResponse expectedResponse = new PostPaymentResponse(payment.id(), getStatus(authorized),
-        getCardNumberLastFour(cardNumber), expiryMonth, expiryYear, currencyCode, amount);
+        cardNumberLastFour, expiryMonth, expiryYear, currencyCode, amount);
 
     when(paymentDtoMapper.fromPostPaymentRequest(paymentRequest)).thenReturn(bankRequest);
     when(acquiringBankClient.processPayment(bankRequest)).thenReturn(bankResponse);
@@ -120,16 +124,11 @@ class DefaultPaymentGatewayServiceTest {
   }
 
   private String getExpiryDate(int expiryMonth, int expiryYear) {
-    return String.format("%d/%d", expiryMonth, expiryYear);
+    return String.format("%02d/%d", expiryMonth, expiryYear);
   }
 
   private Currency getCurrency(String currencyCode) {
     return Currency.getInstance(currencyCode);
-  }
-
-  private int getCardNumberLastFour(String cardNumber) {
-    int length = cardNumber.length();
-    return Integer.parseInt(cardNumber.substring(length-4));
   }
 
   private PaymentStatus getStatus(boolean authorized) {

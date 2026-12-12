@@ -39,8 +39,9 @@ class PaymentGatewayControllerTest {
     UUID id = UUID.randomUUID();
     PaymentStatus status = PaymentStatus.AUTHORIZED;
     int cardNumberLastFour = 1234;
-    int expiryMonth = YearMonth.now().getMonthValue();
-    int expiryYear = YearMonth.now().plusYears(1).getYear();
+    YearMonth nextYear = YearMonth.now().plusYears(1);
+    int expiryMonth = nextYear.getMonthValue();
+    int expiryYear = nextYear.getYear();
     String currencyCode = "GBP";
     int amount = 1000;
 
@@ -73,8 +74,9 @@ class PaymentGatewayControllerTest {
   @Test
   void whenNewPaymentIsSubmittedThenPaymentWithIDAndStatusIsReturned() throws Exception {
     String cardNumber = "1234567789012211";
-    int expiryMonth = YearMonth.now().getMonthValue();
-    int expiryYear = YearMonth.now().plusYears(1).getYear();
+    YearMonth nextYear = YearMonth.now().plusYears(1);
+    int expiryMonth = nextYear.getMonthValue();
+    int expiryYear = nextYear.getYear();
     String currencyCode = "GBP";
     int amount = 1000;
     String cvv = "345";

@@ -51,8 +51,9 @@ class PaymentGatewayAcquirerSimulatorE2ETest {
   @Test
   void whenPaymentRequestIsSubmittedThenPaymentResponseWithIdAndStatusIsReturned() {
     String cardNumber = "1234567789012211";
-    int expiryMonth = YearMonth.now().getMonthValue();
-    int expiryYear = YearMonth.now().plusYears(1).getYear();
+    YearMonth nextYear = YearMonth.now().plusYears(1);
+    int expiryMonth = nextYear.getMonthValue();
+    int expiryYear = nextYear.getYear();
     String currencyCode = "GBP";
     int amount = 1000;
     String cvv = "345";

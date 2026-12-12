@@ -35,8 +35,9 @@ class DefaultAcquiringBankClientTest {
   @ParameterizedTest
   @CsvSource({"1234567890123451, true", "1234567890123452, false"})
   void whenPaymentRequestIsSentThenBankResponseIsReturned(String cardNumber, boolean authorized) throws JsonProcessingException {
-    int expiryMonth = YearMonth.now().getMonthValue();
-    int expiryYear = YearMonth.now().plusYears(1).getYear();
+    YearMonth nextYear = YearMonth.now().plusYears(1);
+    int expiryMonth = nextYear.getMonthValue();
+    int expiryYear = nextYear.getYear();
     String expiryDate = String.format("%02d/%d", expiryMonth, expiryYear);
     String currencyCode = "GBP";
     int amount = 1000;
@@ -63,8 +64,9 @@ class DefaultAcquiringBankClientTest {
   void whenBankServerIsUnavailableThenEventProcessingExceptionIsThrown()
       throws JsonProcessingException {
     String cardNumber = "1234567890123400";
-    int expiryMonth = YearMonth.now().getMonthValue();
-    int expiryYear = YearMonth.now().plusYears(1).getYear();
+    YearMonth nextYear = YearMonth.now().plusYears(1);
+    int expiryMonth = nextYear.getMonthValue();
+    int expiryYear = nextYear.getYear();
     String expiryDate = String.format("%02d/%d", expiryMonth, expiryYear);
     String currencyCode = "GBP";
     int amount = 1000;
@@ -89,8 +91,9 @@ class DefaultAcquiringBankClientTest {
   void whenBadPaymentRequestIsSentThenEventProcessingExceptionIsThrown()
       throws JsonProcessingException {
     String cardNumber = "";
-    int expiryMonth = YearMonth.now().getMonthValue();
-    int expiryYear = YearMonth.now().plusYears(1).getYear();
+    YearMonth nextYear = YearMonth.now().plusYears(1);
+    int expiryMonth = nextYear.getMonthValue();
+    int expiryYear = nextYear.getYear();
     String expiryDate = String.format("%02d/%d", expiryMonth, expiryYear);
     String currencyCode = "GBP";
     int amount = 1000;

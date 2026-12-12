@@ -24,8 +24,9 @@ class PaymentDtoMapperTest {
   void whenPaymentWithIdExistThenCorrectMappedGetPaymentResponseIsReturned() {
     PaymentStatus status = PaymentStatus.AUTHORIZED;
     int cardNumberLastFour = 1234;
-    int expiryMonth = YearMonth.now().getMonthValue();
-    int expiryYear = YearMonth.now().plusYears(1).getYear();
+    YearMonth nextYear = YearMonth.now().plusYears(1);
+    int expiryMonth = nextYear.getMonthValue();
+    int expiryYear = nextYear.getYear();
     String currencyCode = "GBP";
     int amount = 1000;
     Payment payment = Payment.create(status, cardNumberLastFour, expiryMonth, expiryYear,
@@ -47,8 +48,9 @@ class PaymentDtoMapperTest {
   @Test
   void whenPaymentRequestIsGivenThenCorrectMappedBankRequestIsReturned() {
     String cardNumber = "1234567890123451";
-    int expiryMonth = YearMonth.now().getMonthValue();
-    int expiryYear = YearMonth.now().plusYears(1).getYear();
+    YearMonth nextYear = YearMonth.now().plusYears(1);
+    int expiryMonth = nextYear.getMonthValue();
+    int expiryYear = nextYear.getYear();
     String currencyCode = "GBP";
     int amount = 1000;
     String cvv = "345";
@@ -70,8 +72,9 @@ class PaymentDtoMapperTest {
   @ValueSource(booleans = {true, false})
   void whenPaymentRequestAndBankResponseAreGivenThenCorrectMappedPaymentIsReturned(boolean authorized) {
     String cardNumber = "1234567890123451";
-    int expiryMonth = YearMonth.now().getMonthValue();
-    int expiryYear = YearMonth.now().plusYears(1).getYear();
+    YearMonth nextYear = YearMonth.now().plusYears(1);
+    int expiryMonth = nextYear.getMonthValue();
+    int expiryYear = nextYear.getYear();
     String currencyCode = "GBP";
     int amount = 1000;
     String cvv = "345";
@@ -104,8 +107,9 @@ class PaymentDtoMapperTest {
   void whenPaymentWithIdExistThenCorrectMappedPostPaymentResponseIsReturned() {
     PaymentStatus status = PaymentStatus.AUTHORIZED;
     int cardNumberLastFour = 1234;
-    int expiryMonth = YearMonth.now().getMonthValue();
-    int expiryYear = YearMonth.now().plusYears(1).getYear();
+    YearMonth nextYear = YearMonth.now().plusYears(1);
+    int expiryMonth = nextYear.getMonthValue();
+    int expiryYear = nextYear.getYear();
     String currencyCode = "GBP";
     int amount = 1000;
     Payment payment = Payment.create(status, cardNumberLastFour, expiryMonth, expiryYear,
