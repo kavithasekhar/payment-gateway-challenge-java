@@ -61,14 +61,14 @@ class PaymentGatewayIntegrationTest {
       int expiryYear = YearMonth.now().plusYears(1).getYear();
       String currencyCode = "GBP";
       int amount = 1000;
-      int cvv = 345;
+      String cvv = "345";
       boolean authorized = true;
 
-      PostPaymentRequest request = new PostPaymentRequest(cardNumber, expiryMonth, expiryYear,
+      PostPaymentRequest postPaymentRequest = new PostPaymentRequest(cardNumber, expiryMonth, expiryYear,
           currencyCode, amount, cvv);
 
       BankRequest bankRequest = new BankRequest(cardNumber,
-          request.getExpiryDate(), currencyCode, amount, cvv);
+          postPaymentRequest.getExpiryDate(), currencyCode, amount, cvv);
       BankResponse bankResponse = new BankResponse(authorized, "0bb07405");
 
       mockRestServiceServer.expect(requestTo(MOCK_BANK_SERVER_BASE_URL + "/payments"))
@@ -78,38 +78,38 @@ class PaymentGatewayIntegrationTest {
           .andRespond(withSuccess(mapper.writeValueAsString(bankResponse), MediaType.APPLICATION_JSON));
 
       MvcResult result = mvc.perform(post("/payments").contentType(MediaType.APPLICATION_JSON)
-          .content(mapper.writeValueAsString(request)))
+          .content(mapper.writeValueAsString(postPaymentRequest)))
           .andExpect(status().isOk())
           .andReturn();
 
-      PostPaymentResponse actualResponse = mapper.readValue(result.getResponse().getContentAsString(),
+      PostPaymentResponse actualPostResponse = mapper.readValue(result.getResponse().getContentAsString(),
           PostPaymentResponse.class);
 
-      assertNotNull(actualResponse.id());
-      assertEquals(getStatus(authorized), actualResponse.status());
-      assertEquals(request.getCardNumberLastFour(), actualResponse.cardNumberLastFour());
-      assertEquals(expiryMonth, actualResponse.expiryMonth());
-      assertEquals(expiryYear, actualResponse.expiryYear());
-      assertEquals(currencyCode, actualResponse.currency());
-      assertEquals(amount, actualResponse.amount());
+      assertNotNull(actualPostResponse.id());
+      assertEquals(getStatus(authorized), actualPostResponse.status());
+      assertEquals(postPaymentRequest.getCardNumberLastFour(), actualPostResponse.cardNumberLastFour());
+      assertEquals(expiryMonth, actualPostResponse.expiryMonth());
+      assertEquals(expiryYear, actualPostResponse.expiryYear());
+      assertEquals(currencyCode, actualPostResponse.currency());
+      assertEquals(amount, actualPostResponse.amount());
       mockRestServiceServer.verify();
 
-      MvcResult getResult = mvc.perform(get("/payment/" + actualResponse.id())
+      MvcResult getResult = mvc.perform(get("/payment/" + actualPostResponse.id())
               .contentType(MediaType.APPLICATION_JSON))
           .andExpect(status().isOk())
           .andReturn();
 
-      GetPaymentResponse getResponse = mapper.readValue(getResult.getResponse().getContentAsString(),
+      GetPaymentResponse actualGetResponse = mapper.readValue(getResult.getResponse().getContentAsString(),
           GetPaymentResponse.class);
 
-      assertNotNull(getResponse.id());
-      assertEquals(getResponse.id(), actualResponse.id());
-      assertEquals(getStatus(authorized), getResponse.status());
-      assertEquals(request.getCardNumberLastFour(), getResponse.cardNumberLastFour());
-      assertEquals(expiryMonth, getResponse.expiryMonth());
-      assertEquals(expiryYear, getResponse.expiryYear());
-      assertEquals(currencyCode, getResponse.currency());
-      assertEquals(amount, getResponse.amount());
+      assertNotNull(actualGetResponse.id());
+      assertEquals(actualGetResponse.id(), actualPostResponse.id());
+      assertEquals(getStatus(authorized), actualGetResponse.status());
+      assertEquals(postPaymentRequest.getCardNumberLastFour(), actualGetResponse.cardNumberLastFour());
+      assertEquals(expiryMonth, actualGetResponse.expiryMonth());
+      assertEquals(expiryYear, actualGetResponse.expiryYear());
+      assertEquals(currencyCode, actualGetResponse.currency());
+      assertEquals(amount, actualGetResponse.amount());
     }
 
   private PaymentStatus getStatus(boolean authorized) {

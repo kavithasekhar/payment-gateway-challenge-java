@@ -10,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
+import java.util.Objects;
 
 @Component
 public class DefaultAcquiringBankClient implements AcquiringBankClient {
@@ -26,16 +27,23 @@ public class DefaultAcquiringBankClient implements AcquiringBankClient {
 
   @Override
   public BankResponse processPayment(BankRequest bankRequest) {
+    Objects.requireNonNull(bankRequest);
+
+    LOG.debug("Contacting Acquiring Bank: {}", bankRequest);
 
     try {
-      ResponseEntity<BankResponse> response = restTemplate.postForEntity(paymentsUrl, bankRequest,
+      ResponseEntity<BankResponse> bankResponseEntity = restTemplate.postForEntity(paymentsUrl, bankRequest,
           BankResponse.class);
-      return response.getBody();
+      BankResponse bankResponse = bankResponseEntity.getBody();
+      LOG.info("Acquiring Bank Responded: httpStatus={}, bankResponse={}",
+          bankResponseEntity.getStatusCode(), bankResponse);
+      return bankResponse;
     } catch (RestClientException e) {
-      LOG.error("Acquiring Bank Error", e);
+      LOG.error("Acquiring Bank Error: ", e);
       throw new EventProcessingException(
-          "Acquiring Bank Error" + e.getMessage());
+          "Acquiring Bank Error: " + e.getMessage());
     }
 
   }
+
 }

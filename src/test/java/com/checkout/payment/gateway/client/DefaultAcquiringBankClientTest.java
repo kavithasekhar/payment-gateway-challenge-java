@@ -40,7 +40,7 @@ class DefaultAcquiringBankClientTest {
     String expiryDate = String.format("%02d/%d", expiryMonth, expiryYear);
     String currencyCode = "GBP";
     int amount = 1000;
-    int cvv = 345;
+    String cvv = "345";
 
     BankRequest bankRequest = new BankRequest(cardNumber, expiryDate,
         currencyCode, amount, cvv);
@@ -68,7 +68,7 @@ class DefaultAcquiringBankClientTest {
     String expiryDate = String.format("%02d/%d", expiryMonth, expiryYear);
     String currencyCode = "GBP";
     int amount = 1000;
-    int cvv = 345;
+    String cvv = "345";
 
     BankRequest bankRequest = new BankRequest(cardNumber, expiryDate,
         currencyCode, amount, cvv);
@@ -94,7 +94,7 @@ class DefaultAcquiringBankClientTest {
     String expiryDate = String.format("%02d/%d", expiryMonth, expiryYear);
     String currencyCode = "GBP";
     int amount = 1000;
-    int cvv = 345;
+    String cvv = "345";
 
     BankRequest bankRequest = new BankRequest(cardNumber, expiryDate,
         currencyCode, amount, cvv);

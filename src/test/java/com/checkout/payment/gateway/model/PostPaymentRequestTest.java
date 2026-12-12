@@ -14,7 +14,7 @@ class PostPaymentRequestTest {
     String cardNumber = "1234567890123434";
     String currencyCode = "GBP";
     int amount = 1000;
-    int cvv = 1234;
+    String cvv = "1234";
 
     PostPaymentRequest request = new PostPaymentRequest(cardNumber, expiryMonth, expiryYear,
         currencyCode, amount, cvv);
@@ -32,7 +32,7 @@ class PostPaymentRequestTest {
     int expiryMonth = 12;
     int expiryYear = 2027;
     int amount = 1000;
-    int cvv = 1234;
+    String cvv = "1234";
 
     PostPaymentRequest request = new PostPaymentRequest(cardNumber, expiryMonth, expiryYear,
         currencyCode, amount, cvv);

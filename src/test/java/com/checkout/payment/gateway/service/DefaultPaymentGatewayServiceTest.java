@@ -89,7 +89,7 @@ class DefaultPaymentGatewayServiceTest {
     int expiryYear = YearMonth.now().plusYears(1).getYear();
     String currencyCode = "GBP";
     int amount = 1000;
-    int cvv = 123;
+    String cvv = "123";
 
     PostPaymentRequest paymentRequest = new PostPaymentRequest(cardNumber, expiryMonth, expiryYear,
         currencyCode, amount, cvv);

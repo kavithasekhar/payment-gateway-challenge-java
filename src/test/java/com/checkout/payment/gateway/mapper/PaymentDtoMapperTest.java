@@ -51,7 +51,7 @@ class PaymentDtoMapperTest {
     int expiryYear = YearMonth.now().plusYears(1).getYear();
     String currencyCode = "GBP";
     int amount = 1000;
-    int cvv = 345;
+    String cvv = "345";
 
     PostPaymentRequest postPaymentRequest = new PostPaymentRequest(cardNumber, expiryMonth,
         expiryYear, currencyCode, amount, cvv);
@@ -74,7 +74,7 @@ class PaymentDtoMapperTest {
     int expiryYear = YearMonth.now().plusYears(1).getYear();
     String currencyCode = "GBP";
     int amount = 1000;
-    int cvv = 345;
+    String cvv = "345";
     String authorizationCode = "123456677";
 
     int cardNumberLastFour = 3451;

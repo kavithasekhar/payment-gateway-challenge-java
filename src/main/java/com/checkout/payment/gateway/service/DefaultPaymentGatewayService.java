@@ -35,18 +35,27 @@ public class DefaultPaymentGatewayService implements PaymentGatewayService {
 
   public GetPaymentResponse getPaymentById(UUID id) {
     LOG.debug("Requesting access to payment with ID {}", id);
-    return paymentsRepository.get(id)
+
+    GetPaymentResponse getPaymentResponse = paymentsRepository.get(id)
         .map(paymentDtoMapper::toGetPaymentResponse)
         .orElseThrow(() -> new EventProcessingException("Invalid ID"));
+
+    LOG.debug("Retrieved Payment Response: {}", getPaymentResponse);
+    return getPaymentResponse;
   }
 
   public PostPaymentResponse processPayment(PostPaymentRequest paymentRequest) {
+    LOG.info("Processing payment {}", paymentRequest);
+
     BankRequest bankRequest = paymentDtoMapper.fromPostPaymentRequest(paymentRequest);
     BankResponse bankResponse = acquiringBankClient.processPayment(bankRequest);
 
     Payment payment = paymentDtoMapper.toPayment(paymentRequest, bankResponse);
     paymentsRepository.add(payment);
+    LOG.info("Payment Saved: paymentId={}, paymentStatus={}", payment.id(), payment.status().getName());
 
-    return paymentDtoMapper.toPostPaymentResponse(payment);
+    PostPaymentResponse postPaymentResponse = paymentDtoMapper.toPostPaymentResponse(payment);
+    LOG.debug("Mapped from Payment to PostPaymentResponse: {}", postPaymentResponse);
+    return postPaymentResponse;
   }
 }

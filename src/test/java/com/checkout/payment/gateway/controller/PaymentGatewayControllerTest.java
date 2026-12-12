@@ -77,7 +77,7 @@ class PaymentGatewayControllerTest {
     int expiryYear = YearMonth.now().plusYears(1).getYear();
     String currencyCode = "GBP";
     int amount = 1000;
-    int cvv = 345;
+    String cvv = "345";
     PaymentStatus status = PaymentStatus.AUTHORIZED;
 
     PostPaymentRequest request = new PostPaymentRequest(cardNumber, expiryMonth, expiryYear,
