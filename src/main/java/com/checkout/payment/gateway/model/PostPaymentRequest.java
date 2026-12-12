@@ -1,8 +1,5 @@
 package com.checkout.payment.gateway.model;
 
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.NotNull.List;
-
 public record PostPaymentRequest(
     String cardNumber,
     int expiryMonth,
