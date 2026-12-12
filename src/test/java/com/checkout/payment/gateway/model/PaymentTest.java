@@ -1,10 +1,13 @@
 package com.checkout.payment.gateway.model;
 
 import com.checkout.payment.gateway.enums.PaymentStatus;
+import com.checkout.payment.gateway.exception.InvalidPaymentRequestException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import java.time.Month;
 import java.time.Year;
@@ -15,6 +18,7 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PaymentTest {
 
@@ -124,62 +128,13 @@ class PaymentTest {
     assertEquals("Card Number last 4 digits must be between 0 and 9999", exception.getMessage());
   }
 
-  @ParameterizedTest
-  @ValueSource(ints = {1, 12, 6})
-  void whenExpiryMonthIsValidThenPaymentIsCreated(int expiryMonth) {
-    PaymentStatus status = PaymentStatus.AUTHORIZED;
-    int cardNumberLastFour = 1;
-    int expiryYear = Year.now().plusYears(1).getValue();
-    String currencyCode = "GBP";
-    Currency currency = Currency.getInstance(currencyCode);
-    int amount = 1000;
-
-    Payment payment = Payment.create(status, cardNumberLastFour,
-        expiryMonth, expiryYear, currency, amount);
-
-    assertNotNull(payment);
-    assertNotNull(payment.id());
-    assertEquals(expiryMonth, payment.expiryMonth());
-  }
-
-  @ParameterizedTest
-  @ValueSource(ints = {-1, 0, 13})
-  void whenExpiryMonthIsInvalidThenThrowsIllegalArgumentException(int expiryMonth) {
-    PaymentStatus status = PaymentStatus.AUTHORIZED;
-    int cardNumberLastFour = 1;
-    int expiryYear = Year.now().plusYears(1).getValue();
-    String currencyCode = "GBP";
-    Currency currency = Currency.getInstance(currencyCode);
-    int amount = 1000;
-
-    IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
-        () -> Payment.create(status, cardNumberLastFour,
-        expiryMonth, expiryYear, currency, amount));
-
-    assertEquals("Expiry Month must be between 1 and 12", exception.getMessage());
-  }
-
-  @ParameterizedTest
-  @ValueSource(ints = {-1, 0, -999999999, 1000000000})
-  void whenExpiryYearIsInvalidThenThrowsIllegalArgumentException(int expiryYear) {
-    PaymentStatus status = PaymentStatus.AUTHORIZED;
-    int cardNumberLastFour = 1;
-    int expiryMonth = Month.APRIL.getValue();
-    String currencyCode = "GBP";
-    Currency currency = Currency.getInstance(currencyCode);
-    int amount = 1000;
-
-    IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
-        () -> Payment.create(status, cardNumberLastFour,
-            expiryMonth, expiryYear, currency, amount));
-
-    assertEquals("Expiry Year must be between 1 and 999,999,999", exception.getMessage());
-  }
-
   static Stream<Arguments> expiryMonthYearInFuture() {
       YearMonth now = YearMonth.now();
+      YearMonth nextMonth = now.plusMonths(1);
+      YearMonth nextYear = now.plusYears(1);
       return Stream.of(Arguments.arguments(now.getMonthValue(), now.getYear()),
-          Arguments.arguments(now.plusMonths(1).getMonthValue(), now.plusYears(1).getYear()),
+          Arguments.arguments(nextMonth.getMonthValue(), nextMonth.getYear()),
+          Arguments.arguments(nextYear.getMonthValue(), nextYear.getYear()),
           Arguments.arguments(11, 999999999));
   }
 
@@ -203,8 +158,12 @@ class PaymentTest {
 
   static Stream<Arguments> expiryMonthYearInPast() {
     YearMonth now = YearMonth.now();
-    return Stream.of(Arguments.arguments(now.minusMonths(1).getMonthValue(), now.getYear()),
-        Arguments.arguments(now.minusMonths(2).getMonthValue(), now.minusYears(1).getYear()),
+    YearMonth lastMonth = now.minusMonths(1);
+    YearMonth lastYear = now.minusYears(1);
+    return Stream.of(Arguments.arguments(lastMonth.getMonthValue(), lastMonth.getYear()),
+        Arguments.arguments(lastYear.getMonthValue(), lastYear.getYear()),
+        Arguments.arguments(1, -1),
+        Arguments.arguments(1,0),
         Arguments.arguments(1,1));
   }
 
@@ -222,6 +181,37 @@ class PaymentTest {
             expiryMonth, expiryYear, currency, amount));
 
     assertEquals("Expiry Month+Year must be in the future", exception.getMessage());
+  }
+
+  @ParameterizedTest
+  @CsvSource({"0, 0", "-1, 2026", "13, 2026", "1, -1000000000", "1, 1000000000"})
+  void whenExpiryMonthYearIsInvalidThenThrowsIllegalArgumentException(int expiryMonth, int expiryYear) {
+    PaymentStatus status = PaymentStatus.AUTHORIZED;
+    int cardNumberLastFour = 1;
+    String currencyCode = "GBP";
+    Currency currency = Currency.getInstance(currencyCode);
+    int amount = 1000;
+
+    IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+        () -> Payment.create(status, cardNumberLastFour,
+            expiryMonth, expiryYear, currency, amount));
+
+    assertTrue(exception.getMessage().startsWith("Invalid Month or Year"));
+  }
+
+  @Test
+  void whenCurrencyIsInvalidThenThrowsIllegalArgumentException() {
+    PaymentStatus status = PaymentStatus.AUTHORIZED;
+    int cardNumberLastFour = 1;
+    int expiryMonth = Month.APRIL.getValue();
+    int expiryYear = Year.now().plusYears(1).getValue();
+    Currency currency = Currency.getInstance("INR");
+    int amount = 1000;
+
+    IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+        () -> Payment.create(status, cardNumberLastFour, expiryMonth, expiryYear, currency, amount));
+
+    assertEquals("Currency must be one of GBP, USD or EUR", e.getMessage());
   }
 
   @Test

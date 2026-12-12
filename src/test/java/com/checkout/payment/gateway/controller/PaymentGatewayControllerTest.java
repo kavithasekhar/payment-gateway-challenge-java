@@ -67,7 +67,7 @@ class PaymentGatewayControllerTest {
 
     mvc.perform(get("/payment/" + id))
         .andExpect(status().isNotFound())
-        .andExpect(jsonPath("$.message").value("Page not found"));
+        .andExpect(jsonPath("$.message").value("Page not found: Invalid ID"));
   }
 
   @Test

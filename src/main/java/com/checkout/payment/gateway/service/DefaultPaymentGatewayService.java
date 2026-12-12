@@ -11,6 +11,7 @@ import com.checkout.payment.gateway.model.PostPaymentRequest;
 import java.util.UUID;
 import com.checkout.payment.gateway.model.PostPaymentResponse;
 import com.checkout.payment.gateway.repository.PaymentsRepository;
+import com.checkout.payment.gateway.validation.PaymentRequestValidator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -26,11 +27,14 @@ public class DefaultPaymentGatewayService implements PaymentGatewayService {
 
   private final AcquiringBankClient acquiringBankClient;
 
+  private final PaymentRequestValidator paymentRequestValidator;
+
   public DefaultPaymentGatewayService(PaymentsRepository paymentsRepository,
-      PaymentDtoMapper paymentDtoMapper, AcquiringBankClient acquiringBankClient) {
+      PaymentDtoMapper paymentDtoMapper, AcquiringBankClient acquiringBankClient, PaymentRequestValidator paymentRequestValidator) {
     this.paymentsRepository = paymentsRepository;
     this.paymentDtoMapper = paymentDtoMapper;
     this.acquiringBankClient = acquiringBankClient;
+    this.paymentRequestValidator = paymentRequestValidator;
   }
 
   public GetPaymentResponse getPaymentById(UUID id) {
@@ -45,7 +49,10 @@ public class DefaultPaymentGatewayService implements PaymentGatewayService {
   }
 
   public PostPaymentResponse processPayment(PostPaymentRequest paymentRequest) {
-    LOG.info("Processing payment {}", paymentRequest);
+    LOG.info("Validating payment: {}", paymentRequest);
+    paymentRequestValidator.validate(paymentRequest);
+
+    LOG.info("Processing payment: {}", paymentRequest);
 
     BankRequest bankRequest = paymentDtoMapper.fromPostPaymentRequest(paymentRequest);
     BankResponse bankResponse = acquiringBankClient.processPayment(bankRequest);

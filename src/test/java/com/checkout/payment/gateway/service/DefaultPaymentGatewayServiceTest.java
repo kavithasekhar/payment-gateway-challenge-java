@@ -11,6 +11,7 @@ import com.checkout.payment.gateway.model.Payment;
 import com.checkout.payment.gateway.model.PostPaymentRequest;
 import com.checkout.payment.gateway.model.PostPaymentResponse;
 import com.checkout.payment.gateway.repository.PaymentsRepository;
+import com.checkout.payment.gateway.validation.PaymentRequestValidator;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -40,6 +41,9 @@ class DefaultPaymentGatewayServiceTest {
 
   @Mock
   PaymentDtoMapper paymentDtoMapper;
+
+  @Mock
+  PaymentRequestValidator paymentRequestValidator;
 
   @InjectMocks
   DefaultPaymentGatewayService defaultPaymentGatewayService;
@@ -109,6 +113,7 @@ class DefaultPaymentGatewayServiceTest {
     PostPaymentResponse actualResponse = defaultPaymentGatewayService.processPayment(paymentRequest);
 
     assertNotNull(actualResponse);
+    verify(paymentRequestValidator).validate(paymentRequest);
     verify(paymentsRepository).add(payment);
 
     assertEquals(expectedResponse, actualResponse);
