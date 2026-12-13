@@ -34,4 +34,11 @@ public class CommonExceptionHandler {
     return ResponseEntity.status(HttpStatus.BAD_REQUEST)
         .body(new ErrorResponse("Rejected: Invalid request format or field type, " + ex.getMessage()));
   }
+
+  @ExceptionHandler(AcquiringBankException.class)
+  public ResponseEntity<ErrorResponse> handleException(AcquiringBankException ex) {
+    LOG.warn(ex.getMessage());
+    return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+        .body(new ErrorResponse(ex.getMessage()));
+  }
 }

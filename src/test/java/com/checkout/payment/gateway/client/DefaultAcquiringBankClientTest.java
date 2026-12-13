@@ -1,6 +1,8 @@
 package com.checkout.payment.gateway.client;
 
+import com.checkout.payment.gateway.exception.AcquiringBankException;
 import com.checkout.payment.gateway.exception.EventProcessingException;
+import com.checkout.payment.gateway.exception.InvalidPaymentRequestException;
 import com.checkout.payment.gateway.model.BankRequest;
 import com.checkout.payment.gateway.model.BankResponse;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -81,7 +83,7 @@ class DefaultAcquiringBankClientTest {
         .andExpect(content().json(mapper.writeValueAsString(bankRequest)))
         .andRespond(withServiceUnavailable());
 
-    EventProcessingException e = assertThrows(EventProcessingException.class, () -> defaultAcquiringBankClient.processPayment(bankRequest));
+    AcquiringBankException e = assertThrows(AcquiringBankException.class, () -> defaultAcquiringBankClient.processPayment(bankRequest));
 
     assertTrue(e.getMessage().contains("503 Service Unavailable"));
     mockBankServer.verify();
@@ -108,7 +110,7 @@ class DefaultAcquiringBankClientTest {
         .andExpect(content().json(mapper.writeValueAsString(bankRequest)))
         .andRespond(withBadRequest());
 
-    EventProcessingException e = assertThrows(EventProcessingException.class, () -> defaultAcquiringBankClient.processPayment(bankRequest));
+    InvalidPaymentRequestException e = assertThrows(InvalidPaymentRequestException.class, () -> defaultAcquiringBankClient.processPayment(bankRequest));
 
     assertTrue(e.getMessage().contains("400 Bad Request"));
     mockBankServer.verify();
