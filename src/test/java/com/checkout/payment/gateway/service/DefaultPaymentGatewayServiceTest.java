@@ -3,6 +3,7 @@ package com.checkout.payment.gateway.service;
 import com.checkout.payment.gateway.client.AcquiringBankClient;
 import com.checkout.payment.gateway.enums.PaymentStatus;
 import com.checkout.payment.gateway.exception.EventProcessingException;
+import com.checkout.payment.gateway.exception.InvalidPaymentRequestException;
 import com.checkout.payment.gateway.mapper.PaymentDtoMapper;
 import com.checkout.payment.gateway.model.BankRequest;
 import com.checkout.payment.gateway.model.BankResponse;
@@ -16,7 +17,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -28,7 +28,9 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -87,6 +89,14 @@ class DefaultPaymentGatewayServiceTest {
     assertEquals("Invalid ID", exception.getMessage());
   }
 
+  @Test
+  void whenPaymentIsNullDuringGetThenValidationExceptionIsThrown() {
+    InvalidPaymentRequestException exception = assertThrows(InvalidPaymentRequestException.class,
+        () -> defaultPaymentGatewayService.getPaymentById(null));
+
+    assertEquals("Payment ID must not be null", exception.getMessage());
+  }
+
   @ParameterizedTest
   @CsvSource({"1234567890123451, 3451, true", "1234567890123456, 3456, false"})
   void whenNewPaymentRequestIsSubmittedThenPaymentIsProcessed(String cardNumber,
@@ -121,6 +131,28 @@ class DefaultPaymentGatewayServiceTest {
     verify(paymentsRepository).add(payment);
 
     assertEquals(expectedResponse, actualResponse);
+  }
+
+  @Test
+  void whenPaymentRequestIsInvalidThenBankClientIsNotCalled() {
+    String cardNumber = "";
+    YearMonth nextYear = YearMonth.now().plusYears(1);
+    int expiryMonth = nextYear.getMonthValue();
+    int expiryYear = nextYear.getYear();
+    String currencyCode = "GBP";
+    int amount = 1000;
+    String cvv = "123";
+
+    PostPaymentRequest paymentRequest = new PostPaymentRequest(cardNumber, expiryMonth, expiryYear,
+        currencyCode, amount, cvv);
+
+    doThrow(new InvalidPaymentRequestException("CardNumber must be between 14 and 19 digits long"))
+        .when(paymentRequestValidator).validate(paymentRequest);
+
+    assertThrows(InvalidPaymentRequestException.class,
+        () -> defaultPaymentGatewayService.processPayment(paymentRequest));
+
+    verifyNoInteractions(paymentDtoMapper, acquiringBankClient, paymentsRepository);
   }
 
   private String getExpiryDate(int expiryMonth, int expiryYear) {

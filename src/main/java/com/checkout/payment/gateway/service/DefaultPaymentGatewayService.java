@@ -2,6 +2,7 @@ package com.checkout.payment.gateway.service;
 
 import com.checkout.payment.gateway.client.AcquiringBankClient;
 import com.checkout.payment.gateway.exception.EventProcessingException;
+import com.checkout.payment.gateway.exception.InvalidPaymentRequestException;
 import com.checkout.payment.gateway.mapper.PaymentDtoMapper;
 import com.checkout.payment.gateway.model.BankRequest;
 import com.checkout.payment.gateway.model.BankResponse;
@@ -40,6 +41,10 @@ public class DefaultPaymentGatewayService implements PaymentGatewayService {
   public GetPaymentResponse getPaymentById(UUID id) {
     LOG.debug("Requesting access to payment with ID {}", id);
 
+    if(id == null) {
+      throw new InvalidPaymentRequestException("Payment ID must not be null");
+    }
+
     GetPaymentResponse getPaymentResponse = paymentsRepository.get(id)
         .map(paymentDtoMapper::toGetPaymentResponse)
         .orElseThrow(() -> new EventProcessingException("Invalid ID"));
@@ -49,10 +54,9 @@ public class DefaultPaymentGatewayService implements PaymentGatewayService {
   }
 
   public PostPaymentResponse processPayment(PostPaymentRequest paymentRequest) {
-    LOG.info("Validating payment: {}", paymentRequest);
-    paymentRequestValidator.validate(paymentRequest);
+    LOG.info("Processing payment request: {}", paymentRequest);
 
-    LOG.info("Processing payment: {}", paymentRequest);
+    paymentRequestValidator.validate(paymentRequest);
 
     BankRequest bankRequest = paymentDtoMapper.fromPostPaymentRequest(paymentRequest);
     BankResponse bankResponse = acquiringBankClient.processPayment(bankRequest);
