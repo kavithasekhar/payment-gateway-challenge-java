@@ -1,6 +1,6 @@
-# Instructions for candidates
+# Payment Gateway Java version
 
-This is the Java version of the Payment Gateway challenge. If you haven't already read this [README.md](https://github.com/cko-recruitment/) on the details of this exercise, please do so now.
+For more info, read [README.md](https://github.com/cko-recruitment/)
 
 ## Requirements
 - JDK 17
@@ -21,5 +21,3 @@ docker-compose.yml - configures the bank simulator
 
 ## API Documentation
 For documentation openAPI is included, and it can be found under the following url: **http://localhost:8090/swagger-ui/index.html**
-
-**Feel free to change the structure of the solution, use a different library etc.**
