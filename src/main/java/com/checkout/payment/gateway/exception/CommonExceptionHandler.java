@@ -6,8 +6,11 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingPathVariableException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 @ControllerAdvice
 public class CommonExceptionHandler {
@@ -33,6 +36,13 @@ public class CommonExceptionHandler {
     LOG.warn("Invalid request format or field type: {}", ex.getMessage());
     return ResponseEntity.status(HttpStatus.BAD_REQUEST)
         .body(new ErrorResponse("Rejected: Invalid request format or field type, " + ex.getMessage()));
+  }
+
+  @ExceptionHandler({MethodArgumentTypeMismatchException.class, MissingPathVariableException.class})
+  public ResponseEntity<ErrorResponse> handleException(Exception ex) {
+    LOG.warn("Invalid Path parameter: {}", ex.getMessage());
+    return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+        .body(new ErrorResponse("Rejected: Invalid Path parameter, " + ex.getMessage()));
   }
 
   @ExceptionHandler(AcquiringBankException.class)
