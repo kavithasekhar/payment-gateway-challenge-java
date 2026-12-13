@@ -4,7 +4,9 @@ import com.checkout.payment.gateway.enums.PaymentStatus;
 import com.checkout.payment.gateway.model.GetPaymentResponse;
 import com.checkout.payment.gateway.model.PostPaymentRequest;
 import com.checkout.payment.gateway.model.PostPaymentResponse;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
@@ -14,6 +16,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import java.time.YearMonth;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -48,16 +51,21 @@ class PaymentGatewayAcquirerSimulatorE2ETest {
   @Autowired
   TestRestTemplate testRestTemplate;
 
-  @Test
-  void whenPaymentRequestIsSubmittedThenPaymentResponseWithIdAndStatusIsReturned() {
-    String cardNumber = "1234567789012211";
+  private static Stream<Arguments> validRequestResponse() {
+    return Stream.of(Arguments.of("1234567789012211", true, PaymentStatus.AUTHORIZED),
+        Arguments.of("1234567789012212", false, PaymentStatus.DECLINED));
+  }
+
+  @ParameterizedTest
+  @MethodSource("validRequestResponse")
+  void whenPaymentRequestIsSubmittedThenPaymentResponseWithIdAndStatusIsReturned(String cardNumber,
+      boolean authorized, PaymentStatus status) {
     YearMonth nextYear = YearMonth.now().plusYears(1);
     int expiryMonth = nextYear.getMonthValue();
     int expiryYear = nextYear.getYear();
     String currencyCode = "GBP";
     int amount = 1000;
     String cvv = "345";
-    boolean authorized = true;
 
     PostPaymentRequest postPaymentRequest = new PostPaymentRequest(cardNumber, expiryMonth, expiryYear,
         currencyCode, amount, cvv);
@@ -71,7 +79,7 @@ class PaymentGatewayAcquirerSimulatorE2ETest {
 
     assertNotNull(actualPostResponse);
     assertNotNull(actualPostResponse.id());
-    assertEquals(getStatus(authorized), actualPostResponse.status());
+    assertEquals(status, actualPostResponse.status());
     assertEquals(postPaymentRequest.getCardNumberLastFour(), actualPostResponse.cardNumberLastFour());
     assertEquals(expiryMonth, actualPostResponse.expiryMonth());
     assertEquals(expiryYear, actualPostResponse.expiryYear());
@@ -88,16 +96,12 @@ class PaymentGatewayAcquirerSimulatorE2ETest {
     assertNotNull(actualGetResponse);
     assertNotNull(actualGetResponse.id());
     assertEquals(actualPostResponse.id(), actualGetResponse.id());
-    assertEquals(getStatus(authorized), actualGetResponse.status());
+    assertEquals(status, actualGetResponse.status());
     assertEquals(postPaymentRequest.getCardNumberLastFour(), actualGetResponse.cardNumberLastFour());
     assertEquals(expiryMonth, actualGetResponse.expiryMonth());
     assertEquals(expiryYear, actualGetResponse.expiryYear());
     assertEquals(currencyCode, actualGetResponse.currency());
     assertEquals(amount, actualGetResponse.amount());
-  }
-
-  private PaymentStatus getStatus(boolean authorized) {
-    return authorized? PaymentStatus.AUTHORIZED: PaymentStatus.DECLINED;
   }
 
 }
